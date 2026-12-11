@@ -5,7 +5,7 @@ import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { BASE_URL, PROVIDER, record } from "./catalog.ts";
 
-export const DEFAULT_IMAGE = "gpt-image-2";
+export const DEFAULT_IMAGE = "gpt-image-2.6-sunburst";
 export const LEGACY_PROVIDER = "relayfastA";
 
 export interface Config {

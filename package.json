@@ -1,6 +1,6 @@
 {
 	"name": "pi-relayfast",
-	"version": "0.1.1",
+	"version": "0.2.0",
 	"description": "RelayFast chat discovery and native image generation for Pi",
 	"type": "module",
 	"license": "MIT",

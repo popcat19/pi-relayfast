@@ -7,6 +7,7 @@ import type {
 	ImagesFunction,
 } from "@earendil-works/pi-ai";
 import { BASE_URL, record } from "./catalog.ts";
+import { referenceFile, referenceMime } from "./reference-image.ts";
 import { relayError } from "./request-errors.ts";
 
 const ratioSizes = new Map([
@@ -45,18 +46,13 @@ function imageBlock(bytes: Buffer): ImageContent {
 	if (bytes.length > maxImageBytes)
 		throw new Error("RelayFast image exceeded the 12 MiB output limit");
 	let mimeType: string;
-	if (bytes.subarray(0, 8).toString("hex") === "89504e470d0a1a0a")
-		mimeType = "image/png";
-	else if (bytes.subarray(0, 3).toString("hex") === "ffd8ff")
-		mimeType = "image/jpeg";
-	else if (
-		bytes.toString("ascii", 0, 4) === "RIFF" &&
-		bytes.toString("ascii", 8, 12) === "WEBP"
-	)
-		mimeType = "image/webp";
-	else if (/^GIF8[79]a$/.test(bytes.toString("ascii", 0, 6)))
-		mimeType = "image/gif";
-	else throw new Error("RelayFast returned an unsupported image format");
+	try {
+		mimeType = /^GIF8[79]a$/.test(bytes.toString("ascii", 0, 6))
+			? "image/gif"
+			: referenceMime(bytes);
+	} catch {
+		throw new Error("RelayFast returned an unsupported image format");
+	}
 	return { type: "image", data: bytes.toString("base64"), mimeType };
 }
 
@@ -110,8 +106,17 @@ export const generateImages: ImagesFunction = async (
 	);
 	try {
 		if (!options?.apiKey) throw new Error("Missing RelayFast API key");
-		if (context.input.some((block) => block.type !== "text"))
-			throw new Error("RelayFast image generation takes text prompts only");
+		options.signal?.throwIfAborted();
+		const references = context.input.filter((block) => block.type === "image");
+		if (references.length > 1)
+			throw new Error(
+				"This RelayFast extension accepts one reference image per edit",
+			);
+		const reference = references[0];
+		if (reference && !model.input.includes("image"))
+			throw new Error(
+				`RelayFast image model ${model.id} does not support reference images`,
+			);
 		const prompt = context.input
 			.flatMap((block) => (block.type === "text" ? [block.text] : []))
 			.join("\n")
@@ -129,20 +134,41 @@ export const generateImages: ImagesFunction = async (
 			n: 1,
 			...(size ? { size } : {}),
 		};
-		const body = (await options.onPayload?.(payload, model)) ?? payload;
 		const fetcher = options.fetch ?? fetch;
 		const headers = new Headers();
 		for (const [key, value] of Object.entries(options.headers ?? {}))
 			if (value !== null) headers.set(key, value);
 		headers.set("Authorization", `Bearer ${options.apiKey}`);
-		headers.set("Content-Type", "application/json");
-		const response = await fetcher(`${BASE_URL}/images/generations`, {
-			method: "POST",
-			headers,
-			body: JSON.stringify(body),
-			signal,
-			redirect: "error",
-		});
+		let body: BodyInit;
+		if (reference) {
+			const form = new FormData();
+			for (const [key, value] of Object.entries(payload))
+				form.set(key, String(value));
+			form.set("image", referenceFile(reference));
+			const edited = (await options.onPayload?.(form, model)) ?? form;
+			if (!(edited instanceof FormData))
+				throw new Error(
+					"RelayFast edit payload must remain multipart form data",
+				);
+			headers.delete("Content-Type");
+			body = edited;
+		} else {
+			headers.set("Content-Type", "application/json");
+			body = JSON.stringify(
+				(await options.onPayload?.(payload, model)) ?? payload,
+			);
+		}
+		signal.throwIfAborted();
+		const response = await fetcher(
+			`${BASE_URL}/images/${reference ? "edits" : "generations"}`,
+			{
+				method: "POST",
+				headers,
+				body,
+				signal,
+				redirect: "error",
+			},
+		);
 		const requestId = response.headers.get("x-request-id");
 		if (requestId) result.responseId = requestId;
 		await options.onResponse?.(

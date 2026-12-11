@@ -79,11 +79,16 @@ export function mergeCatalog(
 			includes(row.supported_endpoint_types, "image-generation") &&
 			includes(row.output_modalities, "image")
 		) {
+			// Some edit-capable listings report text-only input for the generation endpoint.
+			const edits =
+				includes(row.supported_endpoint_types, "image-edit") ||
+				(typeof row.description === "string" &&
+					/\/v1\/images\/edits\b/.test(row.description));
 			models.set(id, {
 				...base,
 				type: "image",
 				api: IMAGE_API,
-				input: ["text"],
+				input: edits ? ["text", "image"] : ["text"],
 				output: ["image"],
 				cost: unpriced,
 			});

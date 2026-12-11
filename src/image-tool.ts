@@ -3,10 +3,12 @@
 import { Buffer } from "node:buffer";
 import { mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
+import type { ImagesInputContent } from "@earendil-works/pi-ai";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
 import { DEFAULT_IMAGE } from "./config.ts";
+import { readReference } from "./reference-image.ts";
 
 const extensions: Record<string, string> = {
 	"image/png": "png",
@@ -24,14 +26,22 @@ export function registerImageTool(
 		name: "relayfast_image",
 		label: "RelayFast image",
 		description:
-			"Generate a billable still image from a text prompt. Omit model to use the RelayFast image default. Returns a preview and a temp file path.",
+			"Generate or edit a billable still image. Pass referencePath for a user-selected local PNG, JPEG, or WebP. Omit model to use the RelayFast image default. Returns a preview and a temp file path.",
 		promptSnippet:
-			"Generate a still image with the selected RelayFast image model.",
+			"Generate a still image or use a local reference image for a generative edit.",
 		promptGuidelines: [
-			"Use relayfast_image only when the user asks to generate an image. Do not automatically retry a failed, cancelled, or timed-out relayfast_image call.",
+			"Use relayfast_image when the user asks for imagegen. For a generative edit or study based on an attached image, pass its local path as referencePath. For exact guides that must preserve the underlying artwork, draw an overlay directly unless the user explicitly wants imagegen.",
+			"Use relayfast_image only for user-requested images. Do not automatically retry a failed, cancelled, or timed-out call or switch paid providers after failure.",
 		],
 		parameters: Type.Object({
 			prompt: Type.String({ minLength: 1 }),
+			referencePath: Type.Optional(
+				Type.String({
+					minLength: 1,
+					description:
+						"Path to one user-selected local PNG, JPEG, or WebP reference (up to 10 MiB)",
+				}),
+			),
 			model: Type.Optional(
 				Type.String({ description: "Optional RelayFast image model ID" }),
 			),
@@ -66,18 +76,32 @@ export function registerImageTool(
 				throw new Error(
 					`RelayFast image model ${id} is unavailable. Run /relayfast refresh and select an available default with /relayfast.`,
 				);
+			const input: ImagesInputContent[] = [
+				{ type: "text", text: params.prompt },
+			];
+			if (params.referencePath) {
+				if (!model.input.includes("image"))
+					throw new Error(
+						`RelayFast image model ${id} does not support reference images. Select a model that supports edits.`,
+					);
+				if (/^[a-z][\w+.-]*:\/\//i.test(params.referencePath))
+					throw new Error("RelayFast referencePath must be a local file path");
+				input.push(
+					await readReference(resolve(ctx.cwd, params.referencePath), signal),
+				);
+			}
 			onUpdate?.({
 				content: [
 					{
 						type: "text",
-						text: `Generating with ${id} (up to 3 min; Esc cancels)`,
+						text: `${params.referencePath ? "Editing" : "Generating"} with ${id} (up to 3 min; Esc cancels)`,
 					},
 				],
 				details: { model: id },
 			});
 			const result = await ctx.modelRegistry.generateImages(
 				model,
-				{ input: [{ type: "text", text: params.prompt }] },
+				{ input },
 				{ signal, size: params.size },
 			);
 			const image = result.output.find((block) => block.type === "image");

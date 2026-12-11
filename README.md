@@ -1,9 +1,9 @@
 # pi-relayfast
 
-RelayFast chat discovery and text-to-image generation for Pi 1.7.0 or newer.
+RelayFast chat discovery, image generation, and reference edits for Pi 1.7.0 or newer.
 
 ```sh
-pi install git:github.com/PopCat19/pi-relayfast@v0.1.1
+pi install git:github.com/PopCat19/pi-relayfast@v0.2.0
 ```
 
 Run `/reload`, then `/login` → RelayFast, or set `RELAY_FAST_API_KEY` before
@@ -15,11 +15,15 @@ is detected automatically, preserving its auth, chat overrides, and default.
 
 - `/relayfast` opens a searchable default image model picker. The current choice appears first.
 - `/relayfast <model-id>` sets the default directly. Press Tab for model ID completions.
-- `/relayfast reset` restores `gpt-image-2` as the default.
+- `/relayfast reset` restores `gpt-image-2.6-sunburst` as the default.
 - `/relayfast refresh` refreshes the catalog and reports the model counts.
 
 Ask Pi to generate an image. `relayfast_image` uses the selected default unless
 an explicit model is requested. The tool returns a preview and a temp file path.
+For an edit, attach or name a local PNG, JPEG, or WebP and ask Pi to use it
+as the reference. `relayfast_image` takes one `referencePath` (up to 10 MiB)
+and uploads that file to RelayFast. Use only images you intend to share with
+RelayFast. The selected model must support edits, which varies by model ID.
 The default has no effect on the chat model. Image models are also registered
 with Pi's native `models.generateImages()` API for codemode and extensions.
 
@@ -27,8 +31,7 @@ Images are billable. The tool makes one request, never retries, and stops waitin
 after three minutes or cancellation. A submitted job can still finish. Errors
 include RelayFast's request ID and `Retry-After` when supplied. RelayFast usage
 logs are authoritative for charges. Pi does not total per-image prices, and
-some chat prices are unavailable as token rates. Video and image editing are
-out of scope for this release.
+some chat prices are unavailable as token rates. Video is out of scope.
 
 ## Fleet config
 
@@ -38,7 +41,7 @@ default). `/relayfast` writes the image default here. This file contains no cred
 ```json
 {
   "provider": "relayfast",
-  "imageModel": "gpt-image-2"
+  "imageModel": "gpt-image-2.6-sunburst"
 }
 ```
 

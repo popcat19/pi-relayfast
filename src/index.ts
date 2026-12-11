@@ -49,7 +49,7 @@ export default async function relayfast(pi: ExtensionAPI): Promise<void> {
 						: envVars.map((name) => process.env[name]).find(Boolean);
 			// Use a local validator to keep cached availability scoped to the key without storing the key.
 			const tag = key
-				? `relayfast-v1:${createHash("sha256").update(key).digest("hex")}`
+				? `relayfast-v2:${createHash("sha256").update(key).digest("hex")}`
 				: undefined;
 			const cached =
 				tag && context.stored?.etag === tag ? context.stored : undefined;
