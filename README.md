@@ -3,7 +3,7 @@
 RelayFast chat discovery and text-to-image generation for Pi 1.7.0 or newer.
 
 ```sh
-pi install git:github.com/PopCat19/pi-relayfast@v0.1.0
+pi install git:github.com/PopCat19/pi-relayfast@v0.1.1
 ```
 
 Run `/reload`, then `/login` → RelayFast, or set `RELAY_FAST_API_KEY` before

@@ -1,6 +1,6 @@
 {
 	"name": "pi-relayfast",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "RelayFast chat discovery and native image generation for Pi",
 	"type": "module",
 	"license": "MIT",
@@ -21,6 +21,12 @@
 	},
 	"engines": {
 		"node": ">=22.19"
+	},
+	"peerDependencies": {
+		"@earendil-works/pi-ai": "*",
+		"@earendil-works/pi-coding-agent": "*",
+		"@earendil-works/pi-tui": "*",
+		"typebox": "*"
 	},
 	"devDependencies": {
 		"@earendil-works/pi-ai": "1.7.0",
