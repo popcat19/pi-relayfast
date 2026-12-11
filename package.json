@@ -1,0 +1,33 @@
+{
+	"name": "pi-relayfast",
+	"version": "0.1.0",
+	"description": "RelayFast chat discovery and native image generation for Pi",
+	"type": "module",
+	"license": "MIT",
+	"keywords": [
+		"pi-package",
+		"relayfast",
+		"image-generation"
+	],
+	"repository": "github:PopCat19/pi-relayfast",
+	"pi": {
+		"extensions": [
+			"./src/index.ts"
+		]
+	},
+	"scripts": {
+		"check": "tsc --noEmit",
+		"test": "node --disable-warning=ExperimentalWarning --test test/*.test.ts"
+	},
+	"engines": {
+		"node": ">=22.19"
+	},
+	"devDependencies": {
+		"@earendil-works/pi-ai": "1.7.0",
+		"@earendil-works/pi-coding-agent": "1.7.0",
+		"@earendil-works/pi-tui": "1.7.0",
+		"@types/node": "22.19.19",
+		"typebox": "1.3.27",
+		"typescript": "5.9.3"
+	}
+}
