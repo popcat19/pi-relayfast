@@ -1,15 +1,38 @@
 # pi-relayfast
 
-RelayFast chat discovery, image generation, and reference edits for Pi 1.7.0 or newer.
+RelayFast chat discovery, audio analysis, image generation, and reference edits for Pi 1.7.0 or newer.
 
 ```sh
-pi install git:github.com/PopCat19/pi-relayfast@v0.2.0
+pi install git:github.com/PopCat19/pi-relayfast@v0.3.0
 ```
 
 Run `/reload`, then `/login` → RelayFast, or set `RELAY_FAST_API_KEY` before
 starting Pi. `/model` shows RelayFast chat models with published tool support
 and token limits. An existing `relayfastA` entry pointing at `https://relay.fast/v1`
 is detected automatically, preserving its auth, chat overrides, and default.
+
+## Audio input
+
+Ask Pi: “Use relayfast_audio with qwen3.8-omni-flash to describe the sounds in
+`./clip.wav`.” Omit the model to use the active RelayFast chat model. The tool
+accepts `audioPath`, `prompt`, and an optional `model`. It sends the question and
+one local WAV or MP3 (up to 10 MiB) directly to RelayFast. Only the text result
+(up to 32,000 characters) goes back into chat. No transcription service, voice
+output, or Pi core changes are involved.
+
+Each call checks the authenticated catalog and public pricing metadata before
+uploading. Models must advertise audio input and text output on the OpenAI
+route. The tool uses Chat Completions for these models. To allow experimental
+`gpt-6.3-astra` audio through Responses even when audio isn't advertised, add
+`"astraAudio": true` to the existing `relayfast.json` and run `/reload`. This
+only overrides the audio flag for that exact model. Account availability still
+applies. RelayFast returned HTTP 503 during the Astra test, so audio support on
+that route is unconfirmed. Leave the flag unset or false to disable the override.
+
+Audio requests are billable. Use only files you intend to share. The tool
+never retries or switches models, and stops waiting after three minutes or
+cancellation. A submitted request can still be billed. Check RelayFast usage
+logs for charges. Offline mode disables audio requests.
 
 ## Images
 

@@ -1,4 +1,4 @@
-// Purpose: Register RelayFast discovery and image generation with Pi.
+// Purpose: Register RelayFast discovery, image generation, and audio analysis with Pi.
 
 import { createHash } from "node:crypto";
 import type { AnyModel } from "@earendil-works/pi-ai";
@@ -9,10 +9,11 @@ import {
 	openAICompletionsApi,
 } from "@earendil-works/pi-ai/compat";
 import {
-	getAgentDir,
 	type ExtensionAPI,
+	getAgentDir,
 } from "@earendil-works/pi-coding-agent";
-import { BASE_URL, fetchCatalog, IMAGE_API } from "./catalog.ts";
+import { registerAudioTool } from "./audio-tool.ts";
+import { BASE_URL, fetchCatalog, IMAGE_API, mergeCatalog } from "./catalog.ts";
 import { registerCommands } from "./commands.ts";
 import { LEGACY_PROVIDER, loadConfig } from "./config.ts";
 import { generateImages } from "./image-generation.ts";
@@ -64,7 +65,8 @@ export default async function relayfast(pi: ExtensionAPI): Promise<void> {
 			if (!context.allowNetwork || !key) return;
 			if (!context.force && Date.now() - (cached?.checkedAt ?? 0) < 300_000)
 				return;
-			const discovered = await fetchCatalog(key, context.signal, id);
+			const { availability, pricing } = await fetchCatalog(key, context.signal);
+			const discovered = mergeCatalog(availability, pricing, id);
 			await context.publish({
 				persist: { models: discovered, checkedAt: Date.now(), etag: tag },
 				update: () => {
@@ -88,6 +90,7 @@ export default async function relayfast(pi: ExtensionAPI): Promise<void> {
 				.map((model) => model.id),
 	);
 	registerImageTool(pi, id, () => imageModel);
+	registerAudioTool(pi, id, config.astraAudio === true);
 
 	// Pi's TUI already refreshes models in the background on startup.
 	pi.on("session_start", async (event, ctx) => {

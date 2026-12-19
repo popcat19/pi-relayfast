@@ -1,13 +1,14 @@
 {
 	"name": "pi-relayfast",
-	"version": "0.2.0",
-	"description": "RelayFast chat discovery and native image generation for Pi",
+	"version": "0.3.0",
+	"description": "RelayFast chat discovery, image generation, and audio analysis for Pi",
 	"type": "module",
 	"license": "MIT",
 	"keywords": [
 		"pi-package",
 		"relayfast",
-		"image-generation"
+		"image-generation",
+		"audio-understanding"
 	],
 	"repository": "github:PopCat19/pi-relayfast",
 	"pi": {

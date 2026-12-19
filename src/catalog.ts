@@ -53,11 +53,7 @@ function chatCost(row: Record<string, unknown>): ModelCost {
 	};
 }
 
-export function mergeCatalog(
-	availability: unknown,
-	pricing: unknown,
-	provider = PROVIDER,
-): AnyModel[] {
+function availableRows(availability: unknown, pricing: unknown) {
 	const allowed = record(availability);
 	const metadata = record(pricing);
 	if (
@@ -69,11 +65,43 @@ export function mergeCatalog(
 		throw new Error("RelayFast catalog returned an unexpected response");
 	}
 	const ids = new Set(allowed.data.map((entry: unknown) => record(entry)?.id));
-	const models = new Map<string, AnyModel>();
+	const rows = new Map<string, Record<string, unknown>>();
 	for (const entry of metadata.data as unknown[]) {
 		const row = record(entry);
 		const id = row?.model_name;
 		if (!row || typeof id !== "string" || !id.trim() || !ids.has(id)) continue;
+		rows.set(id, row);
+	}
+	return rows;
+}
+
+export const ASTRA = "gpt-6.3-astra";
+
+export function audioModels(
+	availability: unknown,
+	pricing: unknown,
+	allowAstra: boolean,
+): string[] {
+	const ids: string[] = [];
+	for (const [id, row] of availableRows(availability, pricing)) {
+		if (
+			includes(row.supported_endpoint_types, "openai") &&
+			includes(row.input_modalities, "text") &&
+			includes(row.output_modalities, "text") &&
+			(includes(row.input_modalities, "audio") || (allowAstra && id === ASTRA))
+		)
+			ids.push(id);
+	}
+	return ids;
+}
+
+export function mergeCatalog(
+	availability: unknown,
+	pricing: unknown,
+	provider = PROVIDER,
+): AnyModel[] {
+	const models = new Map<string, AnyModel>();
+	for (const [id, row] of availableRows(availability, pricing)) {
 		const base = { id, name: id, provider, baseUrl: BASE_URL };
 		if (
 			includes(row.supported_endpoint_types, "image-generation") &&
@@ -122,11 +150,7 @@ export function mergeCatalog(
 	return [...models.values()];
 }
 
-export async function fetchCatalog(
-	apiKey: string,
-	signal: AbortSignal,
-	provider = PROVIDER,
-): Promise<AnyModel[]> {
+export async function fetchCatalog(apiKey: string, signal: AbortSignal) {
 	const requestSignal = AbortSignal.any([signal, AbortSignal.timeout(5_000)]);
 	const get = async (url: string, headers?: HeadersInit): Promise<unknown> => {
 		const response = await fetch(url, {
@@ -144,5 +168,5 @@ export async function fetchCatalog(
 		get(`${BASE_URL}/models`, { Authorization: `Bearer ${apiKey}` }),
 		get("https://relay.fast/pricing.json"),
 	]);
-	return mergeCatalog(availability, pricing, provider);
+	return { availability, pricing };
 }

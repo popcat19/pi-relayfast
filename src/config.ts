@@ -11,6 +11,7 @@ export const LEGACY_PROVIDER = "relayfastA";
 export interface Config {
 	provider?: string;
 	imageModel?: string;
+	astraAudio?: boolean;
 }
 
 async function readJson(
@@ -46,7 +47,11 @@ export async function loadConfig(
 		(typeof imageModel !== "string" || !/^[\w./:-]+$/.test(imageModel))
 	)
 		throw new Error("relayfast.json: imageModel must be a RelayFast model ID");
-	const config = { provider, imageModel };
+	const astraAudio = file?.astraAudio;
+	if (astraAudio !== undefined && typeof astraAudio !== "boolean")
+		throw new Error("relayfast.json: astraAudio must be a boolean");
+	const config: Config = { provider, imageModel };
+	if (astraAudio !== undefined) config.astraAudio = astraAudio;
 	const models = await readJson(join(dir, "models.json")).catch(
 		() => undefined,
 	);

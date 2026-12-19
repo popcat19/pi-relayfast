@@ -9,6 +9,7 @@ import type {
 import { BASE_URL, record } from "./catalog.ts";
 import { referenceFile, referenceMime } from "./reference-image.ts";
 import { relayError } from "./request-errors.ts";
+import { readBytes } from "./response-body.ts";
 
 const ratioSizes = new Map([
 	["1:1", "1024x1024"],
@@ -67,24 +68,6 @@ async function downloadImage(
 	const response = await fetcher(url, { signal, redirect: "error" });
 	if (!response.ok) throw relayError(response);
 	return imageBlock(await readBytes(response, maxImageBytes));
-}
-
-async function readBytes(response: Response, limit: number): Promise<Buffer> {
-	if (!response.body) return Buffer.alloc(0);
-	const reader = response.body.getReader();
-	const chunks: Uint8Array[] = [];
-	let length = 0;
-	while (true) {
-		const { done, value } = await reader.read();
-		if (done) break;
-		length += value.byteLength;
-		if (length > limit) {
-			void reader.cancel().catch(() => {});
-			throw new Error("RelayFast image response exceeded the output limit");
-		}
-		chunks.push(value);
-	}
-	return Buffer.concat(chunks, length);
 }
 
 export const generateImages: ImagesFunction = async (
