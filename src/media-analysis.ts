@@ -1,9 +1,10 @@
-// Purpose: Send one embedded audio clip to RelayFast and extract the model's text.
+// Purpose: Send one embedded audio or video clip to RelayFast and extract the model's text.
 
 import type { Buffer } from "node:buffer";
-import { ASTRA, BASE_URL, record } from "./catalog.ts";
+import { ASTRA, BASE_URL, type MediaKind, record } from "./catalog.ts";
 import { relayError } from "./request-errors.ts";
 import { readBytes } from "./response-body.ts";
+import { videoMime } from "./video-format.ts";
 
 export function audioFormat(bytes: Buffer): "wav" | "mp3" {
 	if (
@@ -49,7 +50,8 @@ function responseText(body: Record<string, unknown>): string {
 	return parts.join("\n");
 }
 
-export async function analyzeAudio(
+export async function analyzeMedia(
+	kind: MediaKind,
 	model: string,
 	prompt: string,
 	bytes: Buffer,
@@ -58,9 +60,15 @@ export async function analyzeAudio(
 	fetcher = fetch,
 ) {
 	signal.throwIfAborted();
-	const format = audioFormat(bytes);
+	const format = kind === "audio" ? audioFormat(bytes) : undefined;
+	const mime =
+		kind === "video"
+			? videoMime(bytes)
+			: format === "wav"
+				? "audio/wav"
+				: "audio/mpeg";
 	const data = bytes.toString("base64");
-	const responses = model === ASTRA;
+	const responses = kind === "audio" && model === ASTRA;
 	const payload = responses
 		? {
 				model,
@@ -71,7 +79,7 @@ export async function analyzeAudio(
 						content: [
 							{
 								type: "input_audio",
-								audio_url: `data:audio/${format === "wav" ? "wav" : "mpeg"};base64,${data}`,
+								audio_url: `data:${mime};base64,${data}`,
 							},
 							{ type: "input_text", text: prompt },
 						],
@@ -85,7 +93,12 @@ export async function analyzeAudio(
 						role: "user",
 						content: [
 							{ type: "text", text: prompt },
-							{ type: "input_audio", input_audio: { data, format } },
+							kind === "video"
+								? {
+										type: "video_url",
+										video_url: { url: `data:${mime};base64,${data}` },
+									}
+								: { type: "input_audio", input_audio: { data, format } },
 						],
 					},
 				],
@@ -122,8 +135,8 @@ export async function analyzeAudio(
 		: record(choice?.message)?.content;
 	const context = requestId ? ` (request ${requestId})` : "";
 	if (body.status === "incomplete" || choice?.finish_reason === "length")
-		throw new Error(`RelayFast returned incomplete audio analysis${context}`);
+		throw new Error(`RelayFast returned incomplete ${kind} analysis${context}`);
 	if (typeof text !== "string" || !text.trim())
-		throw new Error(`RelayFast returned no audio analysis${context}`);
+		throw new Error(`RelayFast returned no ${kind} analysis${context}`);
 	return { text: text.trim(), requestId };
 }

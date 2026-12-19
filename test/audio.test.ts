@@ -8,11 +8,11 @@ import type {
 	ExtensionToolContext,
 	ToolDefinition,
 } from "@earendil-works/pi-coding-agent";
-import { analyzeAudio, audioFormat } from "../src/audio-analysis.ts";
-import { registerAudioTool } from "../src/audio-tool.ts";
-import { ASTRA, audioModels, BASE_URL } from "../src/catalog.ts";
+import { ASTRA, BASE_URL, mediaModels } from "../src/catalog.ts";
 import { loadConfig, saveImageModel } from "../src/config.ts";
 import { maxBytes, readMedia } from "../src/local-media.ts";
+import { analyzeMedia, audioFormat } from "../src/media-analysis.ts";
+import { registerMediaTool } from "../src/media-tool.ts";
 
 const wav = Buffer.from(
 	"524946462600000057415645666d74201000000001000100803e0000007d00000200100064617461020000000000",
@@ -45,13 +45,19 @@ const availability = {
 };
 
 test("audio requires account access and matching endpoint and modalities, not Pi tool support", () => {
-	assert.deepEqual(audioModels(availability, pricing, false), [omni]);
-	assert.deepEqual(audioModels(availability, pricing, true), [omni, ASTRA]);
+	assert.deepEqual(mediaModels("audio", availability, pricing, false), [omni]);
+	assert.deepEqual(mediaModels("audio", availability, pricing, true), [
+		omni,
+		ASTRA,
+	]);
 	assert.deepEqual(
-		audioModels({ object: "list", data: [] }, pricing, true),
+		mediaModels("audio", { object: "list", data: [] }, pricing, true),
 		[],
 	);
-	assert.throws(() => audioModels({}, pricing, true), /unexpected response/);
+	assert.throws(
+		() => mediaModels("audio", {}, pricing, true),
+		/unexpected response/,
+	);
 });
 
 test("Astra override is explicit, boolean, and preserved when selecting images", async (t) => {
@@ -87,7 +93,8 @@ test("sniffs WAV and MP3 frames and bounds file reads", async (t) => {
 });
 
 test("Astra sends an embedded audio URL to Responses and extracts only message text", async () => {
-	const result = await analyzeAudio(
+	const result = await analyzeMedia(
+		"audio",
 		ASTRA,
 		"Listen",
 		wav,
@@ -153,7 +160,8 @@ test("never replays HTTP, in-band, incomplete, empty or cancelled audio requests
 		let count = 0;
 		const controller = new AbortController();
 		await assert.rejects(
-			analyzeAudio(
+			analyzeMedia(
+				"audio",
 				ASTRA,
 				"Listen",
 				wav,
@@ -191,13 +199,14 @@ test("Pi tool uses configured auth, gates uploads, and sends one Chat Completion
 		},
 	} as unknown as ExtensionToolContext;
 	let tool!: ToolDefinition;
-	registerAudioTool(
+	registerMediaTool(
 		{
 			registerTool(def: ToolDefinition) {
 				tool = def;
 			},
 		} as ExtensionAPI,
 		"relayfastA",
+		"audio",
 		false,
 	);
 	assert.equal(tool.name, "relayfast_audio");

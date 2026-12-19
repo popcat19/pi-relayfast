@@ -1,15 +1,33 @@
 # pi-relayfast
 
-RelayFast chat discovery, audio analysis, image generation, and reference edits for Pi 1.7.0 or newer.
+RelayFast chat discovery, audio and video analysis, image generation, and reference edits for Pi 1.7.0 or newer.
 
 ```sh
-pi install git:github.com/PopCat19/pi-relayfast@v0.3.0
+pi install git:github.com/PopCat19/pi-relayfast@v0.4.0
 ```
 
 Run `/reload`, then `/login` → RelayFast, or set `RELAY_FAST_API_KEY` before
 starting Pi. `/model` shows RelayFast chat models with published tool support
 and token limits. An existing `relayfastA` entry pointing at `https://relay.fast/v1`
 is detected automatically, preserving its auth, chat overrides, and default.
+
+## Video input
+
+Ask Pi: “Use relayfast_video with gemini-4-hydrogen to describe what changes
+in `./clip.mp4`.” The tool accepts `videoPath`, `prompt`, and an optional `model`.
+Omit the model to use the active RelayFast chat model. The account must have
+access to a model advertising text and video input and text output.
+
+The tool uploads one local MP4, WebM, or MOV (up to 10 MiB) as a `video_url`
+data URL in a Chat Completions request. **The entire file is sent**, including
+any soundtrack and metadata. Only the text answer (up to 32,000 characters)
+returns to chat. Video input support varies by route and codec. The tool does
+not extract frames, generate videos, or fall back to a different model.
+
+Video analysis is billable. Each call checks the catalog before upload, makes
+at most one inference request, and stops waiting after three minutes or
+cancellation. Submitted requests can still incur charges. Offline mode disables
+uploads. The experimental Astra audio flag does not enable video.
 
 ## Audio input
 
@@ -54,7 +72,7 @@ Images are billable. The tool makes one request, never retries, and stops waitin
 after three minutes or cancellation. A submitted job can still finish. Errors
 include RelayFast's request ID and `Retry-After` when supplied. RelayFast usage
 logs are authoritative for charges. Pi does not total per-image prices, and
-some chat prices are unavailable as token rates. Video is out of scope.
+some chat prices are unavailable as token rates.
 
 ## Fleet config
 

@@ -77,10 +77,13 @@ function availableRows(availability: unknown, pricing: unknown) {
 
 export const ASTRA = "gpt-6.3-astra";
 
-export function audioModels(
+export type MediaKind = "audio" | "video";
+
+export function mediaModels(
+	kind: MediaKind,
 	availability: unknown,
 	pricing: unknown,
-	allowAstra: boolean,
+	allowAstra = false,
 ): string[] {
 	const ids: string[] = [];
 	for (const [id, row] of availableRows(availability, pricing)) {
@@ -88,7 +91,8 @@ export function audioModels(
 			includes(row.supported_endpoint_types, "openai") &&
 			includes(row.input_modalities, "text") &&
 			includes(row.output_modalities, "text") &&
-			(includes(row.input_modalities, "audio") || (allowAstra && id === ASTRA))
+			(includes(row.input_modalities, kind) ||
+				(kind === "audio" && allowAstra && id === ASTRA))
 		)
 			ids.push(id);
 	}

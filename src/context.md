@@ -2,9 +2,10 @@
 
 Purpose: Connect Pi's model registry and media tools to RelayFast.
 
-- `index.ts`: Register RelayFast discovery, image generation, and audio analysis with Pi.
-- `audio-analysis.ts`: Send one embedded audio clip to RelayFast and extract the model’s text.
-- `audio-tool.ts`: Gate billable audio uploads on the configured account’s model catalog.
+- `index.ts`: Register RelayFast discovery, image generation, and media analysis with Pi.
+- `media-analysis.ts`: Send one embedded audio or video clip to RelayFast and extract the model’s text.
+- `media-tool.ts`: Gate billable audio and video uploads on the configured account’s model catalog.
+- `video-format.ts`: Identify supported video containers and check for a video track.
 - `catalog.ts`: Join key-visible RelayFast model IDs with supported Pi capabilities.
 - `commands.ts`: Pick and refresh RelayFast models through Pi's command UI.
 - `config.ts`: Read the agent's RelayFast config and save its image default.

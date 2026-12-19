@@ -1,4 +1,4 @@
-// Purpose: Register RelayFast discovery, image generation, and audio analysis with Pi.
+// Purpose: Register RelayFast discovery, image generation, and media analysis with Pi.
 
 import { createHash } from "node:crypto";
 import type { AnyModel } from "@earendil-works/pi-ai";
@@ -12,12 +12,12 @@ import {
 	type ExtensionAPI,
 	getAgentDir,
 } from "@earendil-works/pi-coding-agent";
-import { registerAudioTool } from "./audio-tool.ts";
 import { BASE_URL, fetchCatalog, IMAGE_API, mergeCatalog } from "./catalog.ts";
 import { registerCommands } from "./commands.ts";
 import { LEGACY_PROVIDER, loadConfig } from "./config.ts";
 import { generateImages } from "./image-generation.ts";
 import { registerImageTool } from "./image-tool.ts";
+import { registerMediaTool } from "./media-tool.ts";
 
 export default async function relayfast(pi: ExtensionAPI): Promise<void> {
 	const dir = getAgentDir();
@@ -90,7 +90,8 @@ export default async function relayfast(pi: ExtensionAPI): Promise<void> {
 				.map((model) => model.id),
 	);
 	registerImageTool(pi, id, () => imageModel);
-	registerAudioTool(pi, id, config.astraAudio === true);
+	registerMediaTool(pi, id, "audio", config.astraAudio === true);
+	registerMediaTool(pi, id, "video");
 
 	// Pi's TUI already refreshes models in the background on startup.
 	pi.on("session_start", async (event, ctx) => {
